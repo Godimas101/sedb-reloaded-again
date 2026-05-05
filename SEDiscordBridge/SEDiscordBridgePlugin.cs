@@ -303,9 +303,13 @@ namespace SEDiscordBridge
 
         private void InitPost()
         {
-            //send status
-            if (Config.UseStatus)
-                StartTimer();
+            // Always start the timer — it does both the connection watchdog
+            // (auto-reconnect when DSharpPlus drops the gateway, e.g. after a
+            // server pause blocks the heartbeat) and, when enabled, the
+            // status-update feature. Gating the whole timer on Config.UseStatus
+            // would disable the watchdog for any server that doesn't want a
+            // visible status, which is the bug we're fixing.
+            StartTimer();
         }
 
         public void StartTimer()
@@ -371,6 +375,9 @@ namespace SEDiscordBridge
                 DDBridge = new DiscordBridge(this);
                 return;
             }
+
+            // Status-update feature is opt-in. Watchdog above runs regardless.
+            if (!Config.UseStatus) return;
 
             if (Torch.CurrentSession == null || torchServer.SimulationRatio <= 0f)
                 DDBridge.SendStatus(Config.StatusPre, UserStatus.DoNotDisturb);

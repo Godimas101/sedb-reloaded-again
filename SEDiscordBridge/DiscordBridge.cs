@@ -85,12 +85,7 @@ namespace SEDiscordBridge
             }
             catch (Exception) { }
 
-            if (!Plugin.Config.UseStatus)
-            {
-                Discord.DisconnectAsync();
-                Discord.ConnectAsync();
-            }
-
+            // Wire events BEFORE connecting so we can't miss the first Ready event.
             Discord.MessageCreated += Discord_MessageCreated;
             Discord.SocketClosed += Discord_SocketError;
             Discord.Zombied += Discord_Zombied;
@@ -100,6 +95,12 @@ namespace SEDiscordBridge
                 Ready = true;
                 await Task.CompletedTask;
             };
+
+            // Always make the initial connect immediately — was previously gated
+            // on !Config.UseStatus, which meant UseStatus=true servers had to wait
+            // ~25s for the watchdog timer to issue the first connect. Watchdog
+            // still handles reconnection when the gateway drops.
+            Discord.ConnectAsync();
 
             return Task.CompletedTask;
         }
